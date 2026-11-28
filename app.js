@@ -2,10 +2,11 @@ const $ = s => document.querySelector(s);
 const AUTOPLAY_MS = 4000;
 const S = { listings: [], cur: null, i: 0, playing: false, timer: null, zoomed: false };
 let toastT;
+const pretty = id => id.replace(/_/g, ' ');
 
 async function init() {
   try { S.listings = (await (await fetch('manifest.json', { cache: 'no-store' })).json()).listings || []; } catch {}
-  $('#listing').innerHTML = S.listings.map(l => `<option value="${l.id}">${l.id} · ${l.count} photos</option>`).join('');
+  $('#listing').innerHTML = S.listings.map(l => `<option value="${l.id}">${pretty(l.id)} · ${l.count} photos</option>`).join('');
   $('#listing').onchange = e => { location.hash = `#${encodeURIComponent(e.target.value)}/1`; };
   buildHome();
   addEventListener('hashchange', route);
@@ -18,7 +19,7 @@ function route() {
   const l = S.listings.find(x => x.id === id);
   if (!l) return showHome();
   $('#home').hidden = true; $('#app').hidden = false;
-  document.title = `${id} · Photo Library`;
+  document.title = `${pretty(id)} · Photo Library`;
   if (S.cur?.id !== id) load(id, (parseInt(n) || 1) - 1); else go((parseInt(n) || 1) - 1, true);
 }
 function showHome() {
@@ -41,7 +42,7 @@ function buildHome() {
 }
 function renderCards() {
   const q = $('#search').value.trim().toLowerCase(), sort = $('#sort').value;
-  const L = S.listings.filter(l => l.id.toLowerCase().includes(q));
+  const L = S.listings.filter(l => (l.id + ' ' + pretty(l.id)).toLowerCase().includes(q));
   L.sort(sort === 'photos' ? (a, b) => b.count - a.count
        : sort === 'az' ? (a, b) => a.id.localeCompare(b.id)
        : (a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
@@ -55,7 +56,7 @@ function renderCards() {
     return `<a class="card" href="#${encodeURIComponent(l.id)}/1" style="--d:${Math.min(k, 12) * 55}ms">
       <div class="cover ${multi ? '' : 'single'}">${photosHtml}</div>
       <span class="badge">📷 ${l.count} photos</span>
-      <div class="info"><div><h3>${l.id}</h3><small>${date}</small></div><span class="open">→</span></div>
+      <div class="info"><div><h3>${pretty(l.id)}</h3><small>${date}</small></div><span class="open">→</span></div>
     </a>`;
   }).join('') : `<p class="none">No listings match “${q.replace(/[<>&]/g, '')}”.</p>`;
 }
@@ -205,7 +206,11 @@ document.addEventListener('keydown', e => {
   else if (k === 'f' || k === 'F') fullscreen();
   else if (k === 'g' || k === 'G') toggleGrid();
   else if (k === 'z' || k === 'Z') setZoom(!S.zoomed);
-  else if (k === 'Escape') { setZoom(false); toggleGrid(false); }
+  else if (k === 'Escape') { if (embedded && !S.zoomed && !document.body.classList.contains('grid')) parent.postMessage('close-viewer', '*'); setZoom(false); toggleGrid(false); }
 });
+
+/* when shown inside the downloader's popup, "back"/Esc close the popup */
+const embedded = window.parent !== window;
+$('#back').addEventListener('click', e => { if (embedded) { e.preventDefault(); parent.postMessage('close-viewer', '*'); } });
 
 init();
