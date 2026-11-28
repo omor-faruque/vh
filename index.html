@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photo Library</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ INTRO / LIBRARY ============ -->
+<div id="home" hidden>
+  <div class="blobs"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <section class="hero">
+      <div class="brand"><span class="dot"></span>Photo Library</div>
+      <h1>Every listing,<br>one beautiful gallery.</h1>
+      <p class="sub" id="stats"></p>
+    </section>
+
+    <div class="tools" id="tools">
+      <input id="search" type="search" placeholder="Search listings…" aria-label="Search listings">
+      <select id="sort" aria-label="Sort">
+        <option value="new">Newest first</option>
+        <option value="photos">Most photos</option>
+        <option value="az">A → Z</option>
+      </select>
+    </div>
+
+    <div id="cards"></div>
+
+    <div id="empty" hidden>
+      <h2>No listings yet</h2>
+      <p>Run the downloader, then upload the <code>images/</code> folder and <code>manifest.json</code>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VIEWER ============ -->
+<div id="app" hidden>
+  <header>
+    <a id="back" class="back" href="#">← All listings</a>
+    <select id="listing" aria-label="Choose listing"></select>
+    <div class="actions">
+      <button id="btnView" title="Grid / Slider (G)">▦</button>
+      <button id="btnPlay" title="Slideshow (Space)">▶</button>
+      <button id="btnZoom" title="Zoom (Z or double-click)">⌕</button>
+      <button id="btnDl" title="Download photo">⬇</button>
+      <button id="btnShare" title="Copy link">🔗</button>
+      <button id="btnFs" title="Fullscreen (F)">⛶</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="stage">
+      <div id="ambient"></div>
+      <div id="track"></div>
+      <button class="nav" id="prev" aria-label="Previous">‹</button>
+      <button class="nav" id="next" aria-label="Next">›</button>
+      <div id="counter"></div>
+      <div id="toast"></div>
+      <div id="progress"><i></i></div>
+    </section>
+
+    <section id="grid" hidden></section>
+
+    <footer>
+      <input id="range" type="range" min="1" max="1" value="1" aria-label="Photo slider">
+      <div id="thumbs"></div>
+    </footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
