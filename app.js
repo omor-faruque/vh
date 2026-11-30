@@ -139,7 +139,20 @@ $('#stage').addEventListener('mousemove', e => {
   const r = img.getBoundingClientRect();
   img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
 });
-$('#stage').addEventListener('dblclick', e => { if (!e.target.closest('button')) setZoom(!S.zoomed); });
+/* click / tap on the photo -> next photo (clicking while zoomed just zooms out) */
+function onPhoto(x, y) {
+  const im = $('#track').children[S.i]?.querySelector('img');
+  if (!im || !im.naturalWidth) return false;
+  const r = im.getBoundingClientRect(), s = Math.min(r.width / im.naturalWidth, r.height / im.naturalHeight);
+  const w = im.naturalWidth * s, h = im.naturalHeight * s;
+  const l = r.left + (r.width - w) / 2, t = r.top + (r.height - h) / 2;
+  return x >= l && x <= l + w && y >= t && y <= t + h;
+}
+$('#stage').addEventListener('click', e => {
+  if (e.target.closest('button') || S.dragged) return;
+  if (S.zoomed) return setZoom(false);
+  if (onPhoto(e.clientX, e.clientY)) next();
+});
 
 /* ---------- swipe / drag ---------- */
 let drag = null;
@@ -151,12 +164,13 @@ $('#stage').addEventListener('pointerdown', e => {
 $('#stage').addEventListener('pointermove', e => {
   if (!drag) return;
   drag.dx = e.clientX - drag.x;
-  if (Math.abs(drag.dx) > 4) $('#stage').classList.add('dragging');
+  if (Math.abs(drag.dx) > 4) { drag.moved = true; $('#stage').classList.add('dragging'); }
   $('#track').style.transform = `translateX(calc(${-S.i * 100}% + ${drag.dx}px))`;
 });
 const endDrag = () => {
   if (!drag) return;
-  const { dx, t } = drag; drag = null;
+  const { dx, t, moved } = drag; drag = null;
+  S.dragged = !!moved; setTimeout(() => { S.dragged = false; }, 80);   // a swipe must not also count as a click
   $('#stage').classList.remove('dragging');
   const fast = Math.abs(dx) / (Date.now() - t) > 0.5;
   if (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 25)) dx < 0 ? next() : prev(); else go(S.i);

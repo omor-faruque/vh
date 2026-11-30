@@ -99,3 +99,25 @@ body.grid footer{display:none}
 
 @media(max-width:640px){.back{padding:.45rem .7rem}#cards{grid-template-columns:1fr}#listing{max-width:34vw}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- phones / touch: keep the controls off the photo ---- */
+@media (max-width:640px),(pointer:coarse){
+  .slide{padding:.5rem .5rem 4.4rem}
+  .nav{top:auto;bottom:.7rem;transform:none;width:48px;height:48px;font-size:1.8rem}
+  .nav:hover{transform:none}
+  #prev{left:.9rem}
+  #next{right:.9rem}
+  #counter{left:50%;transform:translateX(-50%);bottom:1.15rem}
+}
+
+/* ---- phone header: keep every button on screen ---- */
+@media (max-width:640px){
+  header{padding:.6rem .7rem;gap:.5rem}
+  #listing{display:none}              /* "All listings" already switches galleries */
+  .actions{margin-left:auto;gap:.3rem}
+  .actions button{width:36px;height:36px}
+}
+
+/* zoom pans with the mouse, so it isn't useful on touch screens */
+@media (pointer:coarse){#btnZoom{display:none}}
+@media (max-width:340px){.actions button{width:31px;height:31px}.back{padding:.45rem .6rem;font-size:.82rem}}
