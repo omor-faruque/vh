@@ -1,9 +1,11 @@
 const $ = s => document.querySelector(s);
 const AUTOPLAY_MS = 4000;
 const ZOOM_SCALE = 2.2;
-const S = { listings: [], cur: null, i: 0, playing: false, timer: null, zoomed: false };
+const MAX_ZOOM = 4;
+const S = { listings: [], cur: null, i: 0, playing: false, timer: null, zoomed: false, scale: 1 };
 let toastT;
 let pan = { x: 0, y: 0 };
+let tapTimer = null, lastTap = null;
 const pretty = id => id.replace(/_/g, ' ');
 const formatPrice = price => '$' + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(price);
 
@@ -26,6 +28,7 @@ function route() {
   if (S.cur?.id !== id) load(id, (parseInt(n) || 1) - 1); else go((parseInt(n) || 1) - 1, true);
 }
 function showHome() {
+  clearTap();
   stopPlay(); setZoom(false);
   $('#app').hidden = true; $('#home').hidden = false;
   document.title = 'Photo Library';
@@ -85,6 +88,7 @@ function load(id, i) {
 }
 
 function go(i, instant) {
+  clearTap();
   const n = S.cur.images.length;
   const previous = S.i;
   setZoom(false);
@@ -145,26 +149,49 @@ function stopPlay() {
 const togglePlay = () => S.playing ? stopPlay() : startPlay();
 
 /* ---------- zoom ---------- */
-function setZoom(on) {
-  const img = $('#track').children[S.i]?.querySelector('img');
-  if (on && (!img || !img.naturalWidth)) { toast('Photo is not ready to zoom'); return; }
-  if (on) stopPlay();
-  S.zoomed = on;
-  pan = { x: 0, y: 0 };
-  $('#stage').classList.toggle('zoomed', on);
-  $('#btnZoom').classList.toggle('on', on);
-  $('#btnZoom').setAttribute('aria-pressed', String(on));
-  if (img) img.style.transform = on ? `scale(${ZOOM_SCALE})` : '';
+function clearTap() {
+  clearTimeout(tapTimer);
+  tapTimer = null; lastTap = null;
 }
 
-function moveZoom(x, y) {
-  const img = $('#track').children[S.i].querySelector('img');
-  const stage = $('#stage');
-  const fit = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
-  const maxX = Math.max(0, (img.naturalWidth * fit * ZOOM_SCALE - stage.clientWidth) / 2);
-  const maxY = Math.max(0, (img.naturalHeight * fit * ZOOM_SCALE - stage.clientHeight) / 2);
-  pan = { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) };
-  img.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${ZOOM_SCALE})`;
+function imageCenter(img) {
+  const slide = img.parentElement, rect = slide.getBoundingClientRect(), style = getComputedStyle(slide);
+  return { x: rect.left + parseFloat(style.paddingLeft) + img.clientWidth / 2,
+    y: rect.top + parseFloat(style.paddingTop) + img.clientHeight / 2 };
+}
+
+function applyZoom(scale, x = 0, y = 0) {
+  const img = $('#track').children[S.i]?.querySelector('img');
+  scale = Math.max(1, Math.min(MAX_ZOOM, scale));
+  if (scale > 1 && (!img || !img.naturalWidth)) { toast('Photo is not ready to zoom'); return; }
+  if (scale > 1 && !S.zoomed) stopPlay();
+  if (scale > 1) {
+    const stage = $('#stage').getBoundingClientRect(), center = imageCenter(img);
+    const fit = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
+    const width = img.naturalWidth * fit * scale, height = img.naturalHeight * fit * scale;
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    pan = {
+      x: width > stage.width ? clamp(x, stage.right - center.x - width / 2, stage.left - center.x + width / 2) : 0,
+      y: height > stage.height ? clamp(y, stage.bottom - center.y - height / 2, stage.top - center.y + height / 2) : 0
+    };
+  } else pan = { x: 0, y: 0 };
+  S.scale = scale;
+  S.zoomed = scale > 1;
+  $('#stage').classList.toggle('zoomed', S.zoomed);
+  $('#btnZoom').classList.toggle('on', S.zoomed);
+  $('#btnZoom').setAttribute('aria-pressed', String(S.zoomed));
+  if (img) img.style.transform = S.zoomed ? `translate(${pan.x}px, ${pan.y}px) scale(${scale})` : '';
+}
+
+function setZoom(on, point) {
+  clearTap();
+  if (!on) return applyZoom(1);
+  const img = $('#track').children[S.i]?.querySelector('img');
+  if (!img || !img.naturalWidth) return toast('Photo is not ready to zoom');
+  const center = imageCenter(img);
+  const x = point ? (center.x - point.x) * (ZOOM_SCALE - 1) : 0;
+  const y = point ? (center.y - point.y) * (ZOOM_SCALE - 1) : 0;
+  applyZoom(ZOOM_SCALE, x, y);
 }
 
 /* click / tap on the photo -> next photo */
@@ -185,7 +212,7 @@ $('#stage').addEventListener('click', e => {
 /* ---------- swipe / drag ---------- */
 let drag = null;
 $('#stage').addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (e.pointerType === 'touch' || e.target.closest('button') || drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, dy: 0, zoomed: S.zoomed, panX: pan.x, panY: pan.y };
   $('#stage').setPointerCapture(e.pointerId);
 });
@@ -194,7 +221,7 @@ $('#stage').addEventListener('pointermove', e => {
   drag.dx = e.clientX - drag.x;
   drag.dy = e.clientY - drag.y;
   if (Math.hypot(drag.dx, drag.dy) > 4) { drag.moved = true; $('#stage').classList.add('dragging'); }
-  if (drag.zoomed) moveZoom(drag.panX + drag.dx, drag.panY + drag.dy);
+  if (drag.zoomed) applyZoom(S.scale, drag.panX + drag.dx, drag.panY + drag.dy);
   else $('#track').style.transform = `translateX(calc(${-S.i * 100}% + ${drag.dx}px))`;
 });
 const endDrag = e => {
@@ -208,6 +235,90 @@ const endDrag = e => {
 };
 $('#stage').addEventListener('pointerup', endDrag);
 $('#stage').addEventListener('pointercancel', endDrag);
+
+/* ---------- touch: pinch, pan, double-tap and swipe ---------- */
+let touchDrag = null, pinch = null;
+const touchPoint = t => ({ x: t.clientX, y: t.clientY });
+const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const startTouchDrag = (t, moved = false) => {
+  touchDrag = { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0,
+    panX: pan.x, panY: pan.y, zoomed: S.zoomed, moved, time: Date.now() };
+};
+$('#stage').addEventListener('touchstart', e => {
+  if (e.target.closest('button')) return;
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    if (lastTap && distance(lastTap, touchPoint(e.touches[0])) < 40) clearTimeout(tapTimer);
+    startTouchDrag(e.touches[0]);
+  }
+  else if (e.touches.length === 2) {
+    clearTap();
+    const img = $('#track').children[S.i]?.querySelector('img');
+    if (!img?.naturalWidth) { toast('Photo is not ready to zoom'); return; }
+    $('#stage').classList.add('dragging');
+    $('#track').style.transform = `translateX(${-S.i * 100}%)`;
+    const a = touchPoint(e.touches[0]), b = touchPoint(e.touches[1]);
+    const center = imageCenter(img);
+    pinch = { distance: Math.max(1, distance(a, b)), midpoint: midpoint(a, b), scale: S.scale,
+      panX: pan.x, panY: pan.y, centerX: center.x, centerY: center.y };
+    touchDrag = null;
+  }
+}, { passive: false });
+$('#stage').addEventListener('touchmove', e => {
+  if (!touchDrag && !pinch) return;
+  e.preventDefault();
+  if (pinch && e.touches.length >= 2) {
+    const a = touchPoint(e.touches[0]), b = touchPoint(e.touches[1]), mid = midpoint(a, b);
+    const scale = Math.max(1, Math.min(MAX_ZOOM, pinch.scale * distance(a, b) / pinch.distance));
+    const ratio = scale / pinch.scale;
+    applyZoom(scale, mid.x - pinch.centerX - (pinch.midpoint.x - pinch.centerX - pinch.panX) * ratio,
+      mid.y - pinch.centerY - (pinch.midpoint.y - pinch.centerY - pinch.panY) * ratio);
+  } else if (touchDrag) {
+    const t = [...e.touches].find(t => t.identifier === touchDrag.id);
+    if (!t) return;
+    touchDrag.dx = t.clientX - touchDrag.x; touchDrag.dy = t.clientY - touchDrag.y;
+    if (Math.hypot(touchDrag.dx, touchDrag.dy) > 4) {
+      touchDrag.moved = true; clearTap(); $('#stage').classList.add('dragging');
+    }
+    if (touchDrag.zoomed) applyZoom(S.scale, touchDrag.panX + touchDrag.dx, touchDrag.panY + touchDrag.dy);
+    else $('#track').style.transform = `translateX(calc(${-S.i * 100}% + ${touchDrag.dx}px))`;
+  }
+}, { passive: false });
+$('#stage').addEventListener('touchend', e => {
+  if (!touchDrag && !pinch) return;
+  e.preventDefault();
+  if (pinch) {
+    pinch = null;
+    if (e.touches.length) startTouchDrag(e.touches[0], true);
+    else $('#stage').classList.remove('dragging');
+    return;
+  }
+  const d = touchDrag; touchDrag = null;
+  $('#stage').classList.remove('dragging');
+  if (d.moved) {
+    if (!d.zoomed) {
+      const fast = Math.abs(d.dx) / (Date.now() - d.time) > 0.5;
+      if (Math.abs(d.dx) > Math.abs(d.dy) && (Math.abs(d.dx) > 70 || (fast && Math.abs(d.dx) > 25))) d.dx < 0 ? next() : prev();
+      else $('#track').style.transform = `translateX(${-S.i * 100}%)`;
+    }
+    return;
+  }
+  if (!onPhoto(d.x, d.y)) return;
+  if (lastTap && Date.now() - lastTap.time < 300 && distance(lastTap, d) < 40) {
+    setZoom(!S.zoomed, { x: d.x, y: d.y });
+  } else {
+    clearTap();
+    lastTap = { x: d.x, y: d.y, time: Date.now() };
+    tapTimer = setTimeout(() => { clearTap(); if (!S.zoomed) next(); }, 300);
+  }
+}, { passive: false });
+$('#stage').addEventListener('touchcancel', () => {
+  touchDrag = null; pinch = null; clearTap();
+  $('#stage').classList.remove('dragging');
+  if (S.cur) $('#track').style.transform = `translateX(${-S.i * 100}%)`;
+});
+addEventListener('resize', () => { if (S.zoomed) setZoom(false); });
 
 /* ---------- controls ---------- */
 function toast(msg) {

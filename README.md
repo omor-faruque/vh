@@ -15,5 +15,5 @@ Optional prices entered in the downloader are saved in the manifest and shown on
 ## Shortcuts
 ← → navigate · Space slideshow · F fullscreen · G grid · Z zoom · Home/End · Esc
 
-Use the zoom button or Z, then drag the photo to pan on desktop or touch devices. Zooming pauses the slideshow.
+On mobile, pinch or double-tap a photo to zoom, then drag to pan. Double-tap again or use the zoom button to reset. Swipe to change photos when not zoomed. On desktop, use the zoom button or Z and drag to pan. Zooming pauses the slideshow.
 The viewer displays the original downloaded image files without recompressing them; sharpness when zoomed depends on the source image resolution.

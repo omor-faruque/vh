@@ -44,7 +44,7 @@
     <div class="actions">
       <button id="btnView" title="Grid / Slider (G)">▦</button>
       <button id="btnPlay" title="Slideshow (Space)">▶</button>
-      <button id="btnZoom" title="Zoom (Z)" aria-label="Zoom photo" aria-pressed="false">⌕</button>
+      <button id="btnZoom" title="Zoom (Z); pinch or double-tap on touchscreens" aria-label="Zoom photo" aria-pressed="false">⌕</button>
       <button id="btnDl" title="Download photo">⬇</button>
       <button id="btnShare" title="Copy link">🔗</button>
       <button id="btnFs" title="Fullscreen (F)">⛶</button>
@@ -66,6 +66,7 @@
     <section id="grid" hidden></section>
 
     <footer>
+      <p class="touch-hint">Pinch or double-tap to zoom · Drag to pan</p>
       <input id="range" type="range" min="1" max="1" value="1" aria-label="Photo slider">
       <div id="thumbs"></div>
     </footer>
