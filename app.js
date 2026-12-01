@@ -344,14 +344,7 @@ $('#btnView').onclick = () => toggleGrid();
 $('#btnFs').onclick = fullscreen;
 $('#range').oninput = e => go(+e.target.value - 1);
 $('#grid').onclick = e => { const k = e.target.dataset.k; if (k != null) { toggleGrid(false); go(+k, true); } };
-$('#btnDl').onclick = () => {
-  const a = document.createElement('a');
-  a.href = S.cur.images[S.i]; a.download = S.cur.images[S.i].split('/').pop();
-  document.body.appendChild(a); a.click(); a.remove();
-};
-$('#btnShare').onclick = async () => {
-  try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch { toast('Copy failed'); }
-};
+$('#btnClose').onclick = () => $('#back').click();
 
 document.addEventListener('keydown', e => {
   if ($('#app').hidden || e.target.tagName === 'SELECT') return;

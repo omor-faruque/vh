@@ -29,7 +29,7 @@
       ],
       "addedAt": "2026-12-01T15:33:45.117Z",
       "price": 800000,
-      "sideNote": "Kingston Road"
+      "sideNote": "Kingston Road\n\n3+2 Bedrooms\n2 Bathrooms"
     },
     {
       "id": "21_Fintona_Avenue_Scarborough",
@@ -81,7 +81,7 @@
       ],
       "addedAt": "2026-12-01T15:32:32.667Z",
       "price": 750000,
-      "sideNote": "Kingston Road er pase"
+      "sideNote": "Kingston Road\n\n3+1 Bedrooms\n2 Bathrooms"
     },
     {
       "id": "95_Laurel_Avenue_Scarborough",
@@ -135,7 +135,7 @@
       ],
       "addedAt": "2026-12-01T15:22:11.098Z",
       "price": 850000,
-      "sideNote": "Uncle der pase"
+      "sideNote": "Uncle der pase\n\n2+1 Bedrooms\n2 Bathrooms"
     },
     {
       "id": "31_Fairfax_Crescent_Scarborough",
@@ -170,7 +170,7 @@
       ],
       "addedAt": "2026-12-01T15:20:58.853Z",
       "price": 800000,
-      "sideNote": "Uncle der pase"
+      "sideNote": "Uncle der pase\n\n2+1 Bedrooms\n2 Bathrooms"
     }
   ]
 }
