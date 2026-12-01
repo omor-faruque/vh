@@ -18,14 +18,14 @@ select option{color:#000}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 #stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab}
 #stage.dragging{cursor:grabbing}
-#ambient{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(60px) saturate(1.5) brightness(1.2);opacity:.55;transition:background-image .6s;transform:scale(1.1)}
+#ambient{position:absolute;inset:0;background:linear-gradient(135deg,rgba(111,141,255,.14),rgba(255,255,255,.4),rgba(22,195,176,.12));pointer-events:none}
 #track{position:absolute;inset:0;display:flex;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
 #stage.dragging #track{transition:none}
 .slide{flex:0 0 100%;width:100%;height:100%;min-height:0;padding:1.2rem 4.5rem;display:block}
-.slide img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .35s,opacity .4s;opacity:0;-webkit-user-drag:none;filter:drop-shadow(0 18px 36px rgba(31,38,100,.28))}
+.slide img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .25s,opacity .2s;opacity:0;-webkit-user-drag:none}
 .slide img.ready{opacity:1}
-#stage.zoomed{cursor:zoom-out}
-#stage.zoomed .slide.active img{transform:scale(2.2)}
+#stage.zoomed{cursor:grab;touch-action:none}
+#stage.zoomed.dragging .slide.active img{transition:none}
 
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.6);backdrop-filter:blur(12px);box-shadow:var(--shadow);font-size:2rem;line-height:1;z-index:3;transition:.15s}
 .nav:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:translateY(-50%) scale(1.08)}
@@ -121,6 +121,4 @@ body.grid footer{display:none}
   .actions button{width:36px;height:36px}
 }
 
-/* zoom pans with the mouse, so it isn't useful on touch screens */
-@media (pointer:coarse){#btnZoom{display:none}}
 @media (max-width:340px){.actions button{width:31px;height:31px}.back{padding:.45rem .6rem;font-size:.82rem}}

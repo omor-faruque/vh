@@ -1,7 +1,9 @@
 const $ = s => document.querySelector(s);
 const AUTOPLAY_MS = 4000;
+const ZOOM_SCALE = 2.2;
 const S = { listings: [], cur: null, i: 0, playing: false, timer: null, zoomed: false };
 let toastT;
+let pan = { x: 0, y: 0 };
 const pretty = id => id.replace(/_/g, ' ');
 const formatPrice = price => '$' + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(price);
 
@@ -84,17 +86,30 @@ function load(id, i) {
 
 function go(i, instant) {
   const n = S.cur.images.length;
-  S.i = (i + n) % n;
+  const previous = S.i;
+  setZoom(false);
+  S.i = ((i % n) + n) % n;
   const track = $('#track');
+  instant = instant || Math.abs(S.i - previous) > 1;
   if (instant) { track.style.transition = 'none'; }
   track.style.transform = `translateX(${-S.i * 100}%)`;
   if (instant) { track.offsetHeight; track.style.transition = ''; }
 
-  // lazy-load current and neighbours
-  [-1, 0, 1, 2].forEach(d => {
+  // Keep only nearby full-resolution slides decoded to limit memory use.
+  const nearby = new Set([0, 1, -1, 2].map(d => (S.i + d + n) % n));
+  [...track.children].forEach((slide, k) => {
+    if (nearby.has(k)) return;
+    const img = slide.querySelector('img');
+    img.onload = null; img.onerror = null;
+    img.removeAttribute('src'); img.classList.remove('ready');
+  });
+  [0, 1, -1, 2].forEach(d => {
     const el = track.children[(S.i + d + n) % n]?.querySelector('img');
-    if (el && !el.src) { el.onload = () => el.classList.add('ready'); el.src = el.dataset.src; }
-    else if (el) el.classList.add('ready');
+    if (el && !el.hasAttribute('src')) {
+      el.onload = () => el.classList.add('ready');
+      el.onerror = () => { if (el.closest('.slide').classList.contains('active')) toast('Could not load this photo'); };
+      el.src = el.dataset.src;
+    } else if (el?.complete && el.naturalWidth) el.classList.add('ready');
   });
   [...track.children].forEach((s, k) => s.classList.toggle('active', k === S.i));
   [...$('#thumbs').children].forEach((b, k) => {
@@ -102,11 +117,11 @@ function go(i, instant) {
     if (k === S.i) b.scrollIntoView({ inline: 'center', block: 'nearest' });
   });
 
-  $('#ambient').style.backgroundImage = `url("${S.cur.images[S.i]}")`;
+  const current = track.children[S.i]?.querySelector('img');
+  if (current?.complete && current.hasAttribute('src') && !current.naturalWidth) toast('Could not load this photo');
   $('#counter').textContent = `${S.i + 1} / ${n}`;
   $('#range').value = S.i + 1;
   history.replaceState(null, '', `#${encodeURIComponent(S.cur.id)}/${S.i + 1}`);
-  setZoom(false);
   if (S.playing) restartProgress();
 }
 const next = () => go(S.i + 1);
@@ -121,7 +136,7 @@ function restartProgress() {
   p.classList.add('run');
   S.timer = setTimeout(next, AUTOPLAY_MS);
 }
-function startPlay() { S.playing = true; $('#btnPlay').textContent = '❚❚'; $('#btnPlay').classList.add('on'); restartProgress(); }
+function startPlay() { setZoom(false); S.playing = true; $('#btnPlay').textContent = '❚❚'; $('#btnPlay').classList.add('on'); restartProgress(); }
 function stopPlay() {
   S.playing = false; clearTimeout(S.timer);
   $('#progress').classList.remove('run');
@@ -131,19 +146,28 @@ const togglePlay = () => S.playing ? stopPlay() : startPlay();
 
 /* ---------- zoom ---------- */
 function setZoom(on) {
+  const img = $('#track').children[S.i]?.querySelector('img');
+  if (on && (!img || !img.naturalWidth)) { toast('Photo is not ready to zoom'); return; }
+  if (on) stopPlay();
   S.zoomed = on;
+  pan = { x: 0, y: 0 };
   $('#stage').classList.toggle('zoomed', on);
   $('#btnZoom').classList.toggle('on', on);
-  const img = $('#track').children[S.i]?.querySelector('img');
-  if (img && !on) img.style.transformOrigin = '50% 50%';
+  $('#btnZoom').setAttribute('aria-pressed', String(on));
+  if (img) img.style.transform = on ? `scale(${ZOOM_SCALE})` : '';
 }
-$('#stage').addEventListener('mousemove', e => {
-  if (!S.zoomed) return;
+
+function moveZoom(x, y) {
   const img = $('#track').children[S.i].querySelector('img');
-  const r = img.getBoundingClientRect();
-  img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
-});
-/* click / tap on the photo -> next photo (clicking while zoomed just zooms out) */
+  const stage = $('#stage');
+  const fit = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
+  const maxX = Math.max(0, (img.naturalWidth * fit * ZOOM_SCALE - stage.clientWidth) / 2);
+  const maxY = Math.max(0, (img.naturalHeight * fit * ZOOM_SCALE - stage.clientHeight) / 2);
+  pan = { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) };
+  img.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${ZOOM_SCALE})`;
+}
+
+/* click / tap on the photo -> next photo */
 function onPhoto(x, y) {
   const im = $('#track').children[S.i]?.querySelector('img');
   if (!im || !im.naturalWidth) return false;
@@ -154,30 +178,33 @@ function onPhoto(x, y) {
 }
 $('#stage').addEventListener('click', e => {
   if (e.target.closest('button') || S.dragged) return;
-  if (S.zoomed) return setZoom(false);
+  if (S.zoomed) return;
   if (onPhoto(e.clientX, e.clientY)) next();
 });
 
 /* ---------- swipe / drag ---------- */
 let drag = null;
 $('#stage').addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || S.zoomed) return;
-  drag = { x: e.clientX, t: Date.now(), dx: 0 };
+  if (e.target.closest('button') || drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, dy: 0, zoomed: S.zoomed, panX: pan.x, panY: pan.y };
   $('#stage').setPointerCapture(e.pointerId);
 });
 $('#stage').addEventListener('pointermove', e => {
-  if (!drag) return;
+  if (!drag || drag.id !== e.pointerId) return;
   drag.dx = e.clientX - drag.x;
-  if (Math.abs(drag.dx) > 4) { drag.moved = true; $('#stage').classList.add('dragging'); }
-  $('#track').style.transform = `translateX(calc(${-S.i * 100}% + ${drag.dx}px))`;
+  drag.dy = e.clientY - drag.y;
+  if (Math.hypot(drag.dx, drag.dy) > 4) { drag.moved = true; $('#stage').classList.add('dragging'); }
+  if (drag.zoomed) moveZoom(drag.panX + drag.dx, drag.panY + drag.dy);
+  else $('#track').style.transform = `translateX(calc(${-S.i * 100}% + ${drag.dx}px))`;
 });
-const endDrag = () => {
-  if (!drag) return;
-  const { dx, t, moved } = drag; drag = null;
+const endDrag = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const { dx, t, moved, zoomed } = drag; drag = null;
   S.dragged = !!moved; setTimeout(() => { S.dragged = false; }, 80);   // a swipe must not also count as a click
   $('#stage').classList.remove('dragging');
+  if (zoomed) return;
   const fast = Math.abs(dx) / (Date.now() - t) > 0.5;
-  if (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 25)) dx < 0 ? next() : prev(); else go(S.i);
+  if (e.type !== 'pointercancel' && (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 25))) dx < 0 ? next() : prev(); else go(S.i);
 };
 $('#stage').addEventListener('pointerup', endDrag);
 $('#stage').addEventListener('pointercancel', endDrag);
@@ -191,7 +218,7 @@ function toggleGrid(force) {
   const on = force ?? !document.body.classList.contains('grid');
   document.body.classList.toggle('grid', on);
   $('#btnView').classList.toggle('on', on);
-  if (on) stopPlay();
+  if (on) { stopPlay(); setZoom(false); }
 }
 function fullscreen() {
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
@@ -214,7 +241,7 @@ $('#btnShare').onclick = async () => {
 };
 
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'SELECT') return;
+  if ($('#app').hidden || e.target.tagName === 'SELECT') return;
   const k = e.key;
   if (k === 'ArrowRight') next();
   else if (k === 'ArrowLeft') prev();

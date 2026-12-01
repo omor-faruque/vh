@@ -14,3 +14,6 @@ Optional prices entered in the downloader are saved in the manifest and shown on
 
 ## Shortcuts
 ← → navigate · Space slideshow · F fullscreen · G grid · Z zoom · Home/End · Esc
+
+Use the zoom button or Z, then drag the photo to pan on desktop or touch devices. Zooming pauses the slideshow.
+The viewer displays the original downloaded image files without recompressing them; sharpness when zoomed depends on the source image resolution.
