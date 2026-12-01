@@ -3,6 +3,7 @@ const AUTOPLAY_MS = 4000;
 const S = { listings: [], cur: null, i: 0, playing: false, timer: null, zoomed: false };
 let toastT;
 const pretty = id => id.replace(/_/g, ' ');
+const formatPrice = price => '$' + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(price);
 
 async function init() {
   try { S.listings = (await (await fetch('manifest.json', { cache: 'no-store' })).json()).listings || []; } catch {}
@@ -56,6 +57,7 @@ function renderCards() {
     return `<a class="card" href="#${encodeURIComponent(l.id)}/1" style="--d:${Math.min(k, 12) * 55}ms">
       <div class="cover ${multi ? '' : 'single'}">${photosHtml}</div>
       <span class="badge">📷 ${l.count} photos</span>
+      ${l.price != null ? `<span class="badge price-badge">${formatPrice(l.price)}</span>` : ''}
       <div class="info"><div><h3>${pretty(l.id)}</h3><small>${date}</small></div><span class="open">→</span></div>
     </a>`;
   }).join('') : `<p class="none">No listings match “${q.replace(/[<>&]/g, '')}”.</p>`;
@@ -65,6 +67,8 @@ function load(id, i) {
   stopPlay(); setZoom(false);
   S.cur = S.listings.find(l => l.id === id);
   $('#listing').value = id;
+  $('#price').hidden = S.cur.price == null;
+  $('#price').textContent = S.cur.price == null ? '' : formatPrice(S.cur.price);
   const imgs = S.cur.images;
 
   $('#track').innerHTML = imgs.map((src, k) =>

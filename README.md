@@ -10,6 +10,7 @@ No build step, no server. Upload the *contents of this folder* to the root of a 
 
 ## Add more photos later
 Run the Node downloader (it writes into this folder), then re-upload `images/` and `manifest.json`. The intro page lists every listing automatically.
+Optional prices entered in the downloader are saved in the manifest and shown on listing cards and in the photo viewer.
 
 ## Shortcuts
 ← → navigate · Space slideshow · F fullscreen · G grid · Z zoom · Home/End · Esc
