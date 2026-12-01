@@ -74,6 +74,8 @@ function load(id, i) {
   $('#listing').value = id;
   $('#price').hidden = S.cur.price == null;
   $('#price').textContent = S.cur.price == null ? '' : formatPrice(S.cur.price);
+  $('#viewerNote').textContent = S.cur.sideNote || '';
+  $('#viewerNote').hidden = !S.cur.sideNote;
   const imgs = S.cur.images;
 
   $('#track').innerHTML = imgs.map((src, k) =>

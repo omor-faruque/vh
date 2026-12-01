@@ -1,3 +1,38 @@
 {
-  "listings": []
+  "listings": [
+    {
+      "id": "31_Fairfax_Crescent_Scarborough",
+      "count": 26,
+      "images": [
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_1.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_2.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_3.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_4.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_5.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_6.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_7.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_8.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_9.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_10.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_11.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_12.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_13.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_14.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_15.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_16.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_17.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_18.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_19.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_20.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_21.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_22.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_23.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_24.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_25.jpg",
+        "images/31_Fairfax_Crescent_Scarborough/d1da4_26.jpg"
+      ],
+      "addedAt": "2026-12-01T15:20:58.853Z",
+      "price": 800000
+    }
+  ]
 }
