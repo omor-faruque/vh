@@ -7,6 +7,7 @@ let toastT;
 let pan = { x: 0, y: 0 };
 let tapTimer = null, lastTap = null;
 const pretty = id => id.replace(/_/g, ' ');
+const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const formatPrice = price => '$' + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(price);
 
 async function init() {
@@ -59,12 +60,15 @@ function renderCards() {
       .map(src => `<div class="ph"><img loading="lazy" src="${src}" alt=""></div>`).join('');
     const d = new Date(l.addedAt);
     const date = isNaN(d) ? '' : `Added ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-    return `<a class="card" href="#${encodeURIComponent(l.id)}/1" style="--d:${Math.min(k, 12) * 55}ms">
-      <div class="cover ${multi ? '' : 'single'}">${photosHtml}</div>
-      <span class="badge">📷 ${l.count} photos</span>
-      ${l.price != null ? `<span class="badge price-badge">${formatPrice(l.price)}</span>` : ''}
-      <div class="info"><div><h3>${pretty(l.id)}</h3><small>${date}</small></div><span class="open">→</span></div>
-    </a>`;
+    return `<div class="card" style="--d:${Math.min(k, 12) * 55}ms">
+      <a class="card-open" href="#${encodeURIComponent(l.id)}/1" aria-label="Open ${escapeHtml(pretty(l.id))}">
+        <div class="cover ${multi ? '' : 'single'}">${photosHtml}</div>
+        <span class="badge">📷 ${l.count} photos</span>
+        ${l.price != null ? `<span class="badge price-badge">${formatPrice(l.price)}</span>` : ''}
+        <div class="info"><div><h3>${escapeHtml(pretty(l.id))}</h3><small>${date}</small></div><span class="open">→</span></div>
+      </a>
+      ${l.listingUrl ? `<a class="listing-link" href="${escapeHtml(l.listingUrl)}" target="_blank" rel="noopener noreferrer">View actual listing ↗</a>` : ''}
+    </div>`;
   }).join('') : `<p class="none">No listings match “${q.replace(/[<>&]/g, '')}”.</p>`;
 }
 
